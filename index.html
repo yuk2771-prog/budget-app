@@ -67,6 +67,18 @@ main section{padding-block:24px 40px}
 .meter-l{display:flex;justify-content:space-between;gap:12px;color:var(--grey);font-size:13px;margin-top:6px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:36px}
 @media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.bud{border:2px solid var(--ink);border-radius:14px;padding:16px;margin-bottom:24px;display:grid;gap:10px}
+.bud .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.bud .top button{height:36px;padding:0 12px;border:1px solid currentColor;border-radius:8px;background:none;font-size:14px;font-weight:600;color:inherit}
+.bud .amt2{font-weight:800;font-stretch:112%;font-size:clamp(30px,8vw,44px);line-height:1.05}
+.bud .msg{font-size:15px;font-weight:600}
+.bud .bm{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}
+.bud .bm i{display:block;height:100%;background:var(--ink)}
+.bud .sub{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--grey)}
+.bud.warn{border-color:#ff7a00}.bud.warn .amt2,.bud.warn .msg{color:light-dark(#c25400,#ff9a3c)}.bud.warn .bm i{background:#ff7a00}
+.bud.danger{background:var(--red);border-color:var(--red);color:#fff}.bud.danger .sub{color:#fff}.bud.danger .bm{background:#ffffff40}.bud.danger .bm i{background:#fff}
+.bud form{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.bud form .field{flex:1;min-width:160px}
+.bud.danger .field{color:#fff}
 .ask{border:2px solid var(--ink);border-radius:14px;padding:16px;margin-bottom:24px;display:grid;gap:12px}
 .ask p{margin:0;font-size:17px}
 .cat{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -222,6 +234,21 @@ main section{padding-block:24px 40px}
 
 <main class="pad" id="app"><div class="wrap">
  <section id="v-home">
+  <div class="bud" id="bud">
+   <div class="top"><span class="lab" id="budLab" style="color:inherit">이번 달 예산</span><button type="button" id="budEdit">예산 바꾸기</button></div>
+   <div id="budShow">
+    <div class="amt2 num" id="budLeft"></div>
+    <div class="msg" id="budMsg"></div>
+    <div class="bm" role="img" id="budBarWrap"><i id="budBar"></i></div>
+    <div class="sub"><span id="budUsed"></span><span id="budDay"></span></div>
+   </div>
+   <form id="budForm" hidden>
+    <label class="field">한 달에 쓸 돈 (원, 고정지출 포함)<input id="budIn" inputmode="numeric" placeholder="예: 800,000"></label>
+    <button class="main sm" type="submit" style="flex:none">저장</button>
+    <button class="ghost sm" type="button" id="budCancel">취소</button>
+    <button class="ghost sm" type="button" id="budOff">예산 끄기</button>
+   </form>
+  </div>
   <div class="ask" id="carryAsk" hidden>
    <p id="carryText"></p>
    <div class="btns"><button class="main sm" type="button" id="carryYes">이월하기</button><button class="ghost sm" type="button" id="carryNo">이월 안 함</button></div>
@@ -368,7 +395,8 @@ const SAVE = ["여행 통장","기타 저축"];
 const CATS = { out: OUT, in: IN, save: SAVE };
 const KIND = { out: "지출", in: "수입", save: "저축" };
 const TRIP_CAT = "여행 통장";
-const DEF = { goal: 10000000, trip: "2027-09-01", start: 0 };
+const DEF = { budget: 0, goal: 10000000, trip: "2027-09-01", start: 0 };
+const WARN = 0.7, DANGER = 0.9;
 const TABS = ["home", "list", "calendar", "fixed", "trip"];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -404,8 +432,29 @@ const txRow = t => `<button class="tx ${t.type}" data-id="${esc(t.id)}"><span><e
 const byDays = list => { const days = {}; [...list].sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at).forEach(t => (days[t.date] = days[t.date] || []).push(t)); return days; };
 const dayGroups = list => Object.entries(byDays(list)).map(([d, l]) => { const s = sumOf(l, "out"); return `<div class="day"><h3><span>${dateLabel(d)}</span><span class="num">${s ? "-" + won(s) : ""}</span></h3>${l.map(txRow).join("")}</div>`; }).join("");
 
+// 한 달 예산: 지출(고정지출 포함)만 셈. 저축은 예산과 따로
+function budState(spent) { const b = cfg.budget; if (!b) return ""; const r = spent / b; return r >= DANGER ? "danger" : r >= WARN ? "warn" : ""; }
+let budEditing = false;
+function renderBudget(m, isNow) {
+  const b = cfg.budget, form = budEditing || !b;
+  $("budShow").hidden = form; $("budForm").hidden = !form; $("budEdit").hidden = form;
+  $("budCancel").hidden = !b; $("budOff").hidden = !b;
+  $("budLab").textContent = mLabel(view) + " 예산" + (b ? " " + won(b) : "");
+  $("bud").className = "bud " + (form ? "" : budState(m.out));
+  if (form) { if (document.activeElement !== $("budIn")) $("budIn").value = b ? NF.format(b) : ""; if (!b) $("budLab").textContent = "한 달 예산 정하기"; return; }
+  const left = b - m.out, r = m.out / b, dim = daysIn(view), daysLeft = isNow ? dim - new Date().getDate() + 1 : 0;
+  $("budLeft").textContent = left >= 0 ? won(left) + " 남음" : won(-left) + " 초과";
+  $("budMsg").textContent = left < 0 ? "예산을 넘었어요. 이번 달은 지출을 멈춰 주세요"
+    : r >= DANGER ? "쓸 수 있는 돈이 얼마 안 남았어요" : r >= WARN ? "예산의 " + Math.round(r * 100) + "%를 썼어요. 조금 아껴 써요" : isNow ? "예산 안에서 잘 쓰고 있어요" : "예산 안에서 썼어요";
+  $("budBar").style.width = Math.min(100, r * 100) + "%";
+  $("budBarWrap").setAttribute("aria-label", "예산의 " + Math.round(r * 100) + "% 사용");
+  const pend = view >= curYm() ? fxPending(view).reduce((a, f) => a + f.amt, 0) : 0;
+  $("budUsed").textContent = won(m.out) + " 씀 (" + Math.round(r * 100) + "%)" + (pend ? " · 고정지출 " + won(pend) + " 나갈 예정" : "");
+  $("budDay").textContent = isNow && left - pend > 0 ? "남은 " + daysLeft + "일 동안 하루 " + won(Math.floor((left - pend) / daysLeft / 100) * 100) : "";
+}
 function renderHome() {
   const isNow = view === curYm(), m = month(view);
+  renderBudget(m, isNow);
   const prev = addMonth(view, -1), pm = month(prev);
   const ask = isNow && !needMigrate && !carry[view] && pm.left > 0 && pm.l.length > 0;
   $("carryAsk").hidden = !ask;
@@ -538,7 +587,7 @@ $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) closeSh
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
 $("quick").innerHTML = [1000, 5000, 10000, 50000].map(v => `<button type="button" data-add="${v}">+${NF.format(v)}</button>`).join("");
 $("quick").addEventListener("click", e => { const b = e.target.closest("[data-add]"); if (b) $("amount").value = NF.format(digits($("amount").value) + +b.dataset.add); });
-["amount", "fxAmt", "sGoal", "sStart"].forEach(id => $(id).addEventListener("input", () => { const v = digits($(id).value); $(id).value = v ? NF.format(v) : ""; }));
+["amount", "fxAmt", "sGoal", "sStart", "budIn"].forEach(id => $(id).addEventListener("input", () => { const v = digits($(id).value); $(id).value = v ? NF.format(v) : ""; }));
 ["kOut", "kIn", "kSave"].forEach(id => $(id).addEventListener("change", chips));
 
 const row = t => ({ id: t.id, type: t.type, amt: t.amt, cat: t.cat, memo: t.memo || "", date: t.date, at: t.at });
@@ -565,7 +614,10 @@ $("f").addEventListener("submit", e => {
   const t = { id: editing || uid("t"), type, amt, cat, memo: $("memo").value.trim().slice(0, 60), date: $("date").value || todayStr(), at: old ? old.at : Date.now() };
   if (tab !== "trip") view = ymOf(t.date);
   if (tab === "calendar") selDay = t.date;
-  closeSheet(); put(t); toast(KIND[type] + " " + won(amt) + " 저장했어요", false);
+  const ym = ymOf(t.date), before = month(ym).out;
+  closeSheet(); put(t);
+  const warn = ym === curYm() ? budNotice(before, month(ym).out) : null;
+  toast(KIND[type] + " " + won(amt) + " 저장했어요" + (warn ? ". " + warn : ""), false);
 });
 $("del").addEventListener("click", () => { const id = editing; closeSheet(); if (id) remove(id); });
 document.querySelector("main").addEventListener("click", e => {
@@ -579,6 +631,24 @@ $("next").addEventListener("click", () => { view = addMonth(view, 1); render(); 
 ["fkAll", "fkOut", "fkIn", "fkSave"].forEach(id => $(id).addEventListener("change", render));
 $("fCat").addEventListener("change", render);
 $("fQ").addEventListener("input", render);
+
+// 예산 설정
+async function saveBudget(v) {
+  cfg = { ...cfg, budget: v }; budEditing = false; render(); cache();
+  const { error } = await sb.from("settings").upsert({ user_id: user.id, ...cfg });
+  toast(error ? "예산을 저장하지 못했어요" : v ? "한 달 예산을 " + won(v) + "으로 정했어요" : "예산을 껐어요", false);
+}
+$("budEdit").addEventListener("click", () => { budEditing = true; render(); $("budIn").focus(); });
+$("budCancel").addEventListener("click", () => { budEditing = false; render(); });
+$("budOff").addEventListener("click", () => saveBudget(0));
+$("budForm").addEventListener("submit", e => { e.preventDefault(); const v = digits($("budIn").value); if (v) saveBudget(v); else $("budIn").focus(); });
+function budNotice(before, after) {
+  const b = cfg.budget; if (!b) return null;
+  const s0 = budState(before), s1 = budState(after);
+  if (after > b && before <= b) return "예산을 " + won(after - b) + " 넘었어요";
+  if (s1 !== s0 && s1) return "예산이 " + won(b - after) + " 남았어요 (" + Math.round(after / b * 100) + "% 사용)";
+  return null;
+}
 
 // 이월: 꼭 확인을 받고 기록
 async function decideCarry(ok) {
@@ -649,7 +719,7 @@ async function runFixed() {
 function fillSettings() { $("sGoal").value = NF.format(cfg.goal); $("sTrip").value = cfg.trip; $("sStart").value = NF.format(cfg.start); }
 $("s").addEventListener("submit", async e => {
   e.preventDefault();
-  cfg = { goal: digits($("sGoal").value), trip: $("sTrip").value || DEF.trip, start: digits($("sStart").value) };
+  cfg = { ...cfg, goal: digits($("sGoal").value), trip: $("sTrip").value || DEF.trip, start: digits($("sStart").value) };
   render(); cache();
   const { error } = await sb.from("settings").upsert({ user_id: user.id, ...cfg });
   toast(error ? "설정을 저장하지 못했어요" : "설정을 저장했어요", false);
@@ -664,12 +734,12 @@ async function fetchAll() {
     if (error) throw error;
     list.push(...data); if (data.length < 1000) break;
   }
-  const { data: st, error: e2 } = await sb.from("settings").select("goal,trip,start").maybeSingle();
+  const { data: st, error: e2 } = await sb.from("settings").select("budget,goal,trip,start").maybeSingle();
   if (e2) throw e2;
   const [fx, cr] = await Promise.all([sb.from("fixed").select("id,name,amt,cat,day,active,last"), sb.from("carry").select("month,amount,ok")]);
   needMigrate = !!(fx.error || cr.error);
   txs = list.map(t => ({ ...t, amt: +t.amt, at: +t.at || 0, memo: t.memo || "" }));
-  cfg = { ...DEF, ...(st ? { goal: +st.goal, trip: st.trip || DEF.trip, start: +st.start } : {}) };
+  cfg = { ...DEF, ...(st ? { budget: +st.budget || 0, goal: +st.goal, trip: st.trip || DEF.trip, start: +st.start } : {}) };
   if (!fx.error) fixed = fx.data.map(f => ({ ...f, amt: +f.amt, day: +f.day }));
   if (!cr.error) { carry = {}; cr.data.forEach(c => carry[c.month] = { month: c.month, amount: +c.amount, ok: c.ok }); }
   cache(); if (!document.querySelector("#s :focus")) fillSettings(); render();
@@ -721,7 +791,7 @@ $("imp").addEventListener("change", async e => {
     if (fx.length) { const { error } = await sb.from("fixed").upsert(fx); if (error) throw error; }
     const cr = (Array.isArray(d.carry) ? d.carry : []).filter(c => c && /^\d{4}-\d{2}$/.test(c.month)).map(c => ({ user_id: user.id, month: c.month, amount: Math.max(0, Math.round(+c.amount || 0)), ok: !!c.ok }));
     if (cr.length) { const { error } = await sb.from("carry").upsert(cr); if (error) throw error; }
-    if (d.settings && typeof d.settings === "object") await sb.from("settings").upsert({ user_id: user.id, goal: +d.settings.goal || 0, trip: okDate.test(d.settings.trip) ? d.settings.trip : DEF.trip, start: +d.settings.start || 0 });
+    if (d.settings && typeof d.settings === "object") await sb.from("settings").upsert({ user_id: user.id, budget: +d.settings.budget || 0, goal: +d.settings.goal || 0, trip: okDate.test(d.settings.trip) ? d.settings.trip : DEF.trip, start: +d.settings.start || 0 });
     await fetchAll(); toast(list.length + "건을 불러왔어요", false);
   } catch (err) { toast("불러오지 못했어요: 가계부 백업 파일인지 확인해 주세요", false); }
 });
