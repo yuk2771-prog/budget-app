@@ -21,6 +21,10 @@ create table if not exists public.settings (
   start bigint not null default 0
 );
 
+-- 로그인한 사용자가 앱에서 이 표를 쓸 수 있게 (Data API 노출)
+grant select, insert, update, delete on public.entries to authenticated;
+grant select, insert, update, delete on public.settings to authenticated;
+
 -- 본인 기록만 읽고 쓸 수 있게
 alter table public.entries enable row level security;
 alter table public.settings enable row level security;
