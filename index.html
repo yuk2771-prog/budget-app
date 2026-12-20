@@ -321,10 +321,12 @@ main section{padding-block:24px 40px}
   </div>
   <form class="rc" id="rc" autocomplete="off">
    <h2 style="margin:0" id="rcTitle">실제 잔액과 맞추기</h2>
-   <p class="note" style="margin:0">월말에 통장 잔액을 넣으면 가계부의 남은 돈과 비교해요. 남는 차이는 카드 이자처럼 기록 안 된 수입이라 '이자'로 잡을 수 있어요. 가계부를 쓰기 전부터 통장에 있던 돈은 빼고 넣어 주세요.</p>
-   <label class="field">실제 통장 잔액 (원)<input id="rcIn" inputmode="numeric" placeholder="0"></label>
+   <p class="note" style="margin:0">월말에 실제 잔액을 넣으면 가계부와 비교해요. 실제 잔액은 생활비 통장에 적금·예금·여행 통장까지 모두 더한 금액으로 넣어 주세요. 남는 차이는 카드 이자처럼 기록 안 된 수입이라 '이자'로 잡을 수 있어요.</p>
+   <label class="field">실제 잔액 (저축 통장 포함, 원)<input id="rcIn" inputmode="numeric" placeholder="0"></label>
    <div id="rcOut" hidden>
-    <div class="row"><span class="lab">가계부상 남은 돈</span><b class="num" id="rcBook"></b></div>
+    <div class="row"><span class="lab">가계부상 남은 돈</span><b class="num" id="rcLeft"></b></div>
+    <div class="row"><span class="lab">저축 통장에 있는 돈</span><b class="num" id="rcJars"></b></div>
+    <div class="row"><span class="lab">가계부상 합계</span><b class="num" id="rcBook"></b></div>
     <div class="row"><span class="lab">실제 잔액</span><b class="num" id="rcReal"></b></div>
     <div class="row"><span class="lab" id="rcDiffLab">차이</span><b class="num" id="rcDiff"></b></div>
     <p class="note" id="rcMsg"></p>
@@ -538,10 +540,18 @@ function renderBudget(m, isNow) {
 }
 // 월말 잔액 맞추기: 가계부상 남은 돈과 실제 잔액의 차이를 이자(또는 빠진 지출)로 기록
 const rcId = ym => "rc-" + ym;
+// 그 달 말일까지 저축 통장에 들어 있던 돈 (시작 금액 + 넣은 돈 − 꺼낸 돈)
+function jarsAt(ym) {
+  const end = ym + "-" + pad(daysIn(ym));
+  const flow = txs.filter(t => t.date <= end && (t.type === "save" || t.type === "take")).reduce((a, t) => a + (t.type === "save" ? t.amt : -t.amt), 0);
+  return jars.reduce((a, j) => a + (j.start || 0), 0) + flow;
+}
+const rcBookOf = (m, done) => m.left + (done ? (done.type === "in" ? -done.amt : done.amt) : 0) + jarsAt(view);
 function rcDate(ym) { const last = ym + "-" + pad(daysIn(ym)); return last < todayStr() ? last : todayStr(); }
 function renderRc(m) {
   const done = txs.find(t => t.id === rcId(view));
-  const book = m.left + (done ? (done.type === "in" ? -done.amt : done.amt) : 0), real = digits($("rcIn").value);
+  const book = rcBookOf(m, done), real = digits($("rcIn").value);
+  $("rcLeft").textContent = won(book - jarsAt(view)); $("rcJars").textContent = won(jarsAt(view));
   $("rcTitle").textContent = mLabel(view) + " 실제 잔액과 맞추기";
   $("rcOut").hidden = !$("rcIn").value;
   const d = real - book;
@@ -793,7 +803,7 @@ $("rcLater").addEventListener("click", () => { try { localStorage.setItem("gb-rc
 $("rc").addEventListener("submit", e => {
   e.preventDefault();
   const m = month(view), done = txs.find(t => t.id === rcId(view));
-  const book = m.left + (done ? (done.type === "in" ? -done.amt : done.amt) : 0), d = digits($("rcIn").value) - book;
+  const book = rcBookOf(m, done), d = digits($("rcIn").value) - book;
   $("rcIn").value = "";
   if (!d) { if (done) remove(done.id); return; }
   const t = d > 0 ? { id: rcId(view), type: "in", amt: d, cat: "이자", memo: mLabel(view) + " 이자 (잔액 맞추기)", date: rcDate(view), at: Date.now() }
