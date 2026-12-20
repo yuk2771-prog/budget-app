@@ -90,6 +90,32 @@ main section{padding-block:24px 40px}
 .rc{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:28px;display:grid;gap:10px}
 .rc .row{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:6px}
 .rc .row b{text-align:right}
+.pbar{display:flex;gap:2px;height:18px;border-radius:9px;overflow:hidden;background:var(--soft);margin-top:12px}
+.pbar i{display:block;height:100%}
+.plegend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13px;color:var(--grey)}
+.plegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.jars{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px;margin-top:16px}
+.jar{border:1px solid var(--line);border-top:8px solid var(--jc);border-radius:14px;padding:14px 16px;display:grid;gap:8px;align-content:start}
+.jtop{display:flex;align-items:center;gap:6px}
+.jname{font-weight:800;font-size:17px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jtag{font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--grey);white-space:nowrap}
+.jtag.dd{color:var(--ink);border-color:var(--ink)}
+.jamt{font-weight:800;font-stretch:112%;font-size:32px;line-height:1.1}
+.jbar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.jbar i{display:block;height:100%;background:var(--jc)}
+.jmeta{display:flex;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;font-size:13px;color:var(--grey)}
+.jlog{font-size:13px;color:var(--grey);border-top:1px solid var(--line);padding-top:6px;display:grid;gap:2px}
+.jlog div{display:flex;justify-content:space-between}.jlog b{color:var(--ink);font-weight:600}
+.addjar{width:100%;margin-top:14px;border-style:dashed}
+.jform{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px;padding-top:16px;border-top:3px solid var(--ink)}
+.jform h2,.jform .btns,.jform .check{grid-column:1/-1}
+.colors{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0}
+.colors label{cursor:pointer}.colors input{position:absolute;opacity:0}
+.colors span{display:block;width:36px;height:36px;border-radius:18px;background:var(--c)}
+.colors input:checked+span{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+.colors input:focus-visible+span{outline:3px solid var(--red);outline-offset:4px}
+.donej{margin-top:24px}.donej summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--grey)}
+.donej .jar{opacity:.7}
+.newjar{height:44px;padding:0 14px;border:1px dashed var(--grey);border-radius:22px;background:none;font-size:15px}
 .saves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:12px}
 .saves div{border-top:3px solid var(--blue);padding-top:8px}
 .saves b{display:block;font-size:22px;font-weight:800}
@@ -224,7 +250,7 @@ main section{padding-block:24px 40px}
    <a href="#list" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></svg>내역</a>
    <a href="#calendar" data-tab="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>달력</a>
    <a href="#fixed" data-tab="fixed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v6h6M20 20v-6h-6"/><path d="M20 10A8 8 0 0 0 6 6L4 10M4 14a8 8 0 0 0 14 4l2-4"/></svg>고정지출</a>
-   <a href="#trip" data-tab="trip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16l20-8-6 12-4-5z"/></svg>여행·설정</a>
+   <a href="#trip" data-tab="trip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 11h18M8 7V4h8v3"/></svg>저축·설정</a>
   </nav>
   <div id="banner"></div>
  </div></div>
@@ -354,26 +380,31 @@ main section{padding-block:24px 40px}
  </section>
 
  <section id="v-trip" hidden>
-  <h2>여행 저축</h2>
-  <p class="note">여행 적금에 넣은 돈을 "저축 → 여행 적금"으로 기록하면 여기에 모여요.</p>
-  <div class="trip">
-   <div><span class="lab">여행 적금에 모은 돈</span><b class="num" id="saved">-</b><span class="note" id="savedNote"></span></div>
-   <div><span class="lab">목표까지 남은 돈</span><b class="num" id="toGo">-</b><span class="note" id="tripWhen"></span></div>
-   <div><span class="lab">매달 넣어야 할 돈</span><b class="num" id="need">-</b><span class="note" id="needNote"></span></div>
+  <div class="park">
+   <span class="lab">통장에 파킹해 둔 돈</span>
+   <div class="big num" id="parkSum">0원</div>
+   <p class="note" id="parkNote" style="margin:6px 0 0"></p>
+   <div class="pbar" id="parkBar" role="img"></div>
+   <div class="plegend" id="parkLegend"></div>
   </div>
-  <div class="meter" role="img" aria-label="여행 목표 진행"><i id="tripFill" class="save" style="width:0"></i></div>
-  <div class="meter-l"><span id="tripMonth"></span><span id="tripGoal"></span></div>
-  <div class="btns" style="margin-top:16px"><button class="main" type="button" id="tripAdd">여행 적금에 넣은 돈 기록</button></div>
-  <h2 style="margin-top:32px">다른 저축</h2>
-  <p class="note">"저축"으로 기록한 적금·예금이 분류별로 쌓여요. 이번 달 남은 돈에서는 빠지지만, 한 달 예산에는 들어가지 않아요.</p>
-  <div class="saves" id="saves"></div>
-  <h2 style="margin-top:32px">여행 목표 설정</h2>
-  <form id="s" class="set">
-   <label class="field">여행 목표 금액 (원)<input id="sGoal" inputmode="numeric"></label>
-   <label class="field">출발일<input id="sTrip" type="date"></label>
-   <label class="field">이 앱 쓰기 전에 모아 둔 돈 (원)<input id="sStart" inputmode="numeric"></label>
-   <button class="main" type="submit">설정 저장</button>
+  <div class="seg" role="radiogroup" aria-label="저축 종류" style="margin-top:24px">
+   <label><input type="radio" name="jk" id="jkTrip" value="trip" checked><span>여행 통장</span></label>
+   <label><input type="radio" name="jk" id="jkSave" value="save"><span>적금·예금</span></label>
+  </div>
+  <div class="jars" id="jars"></div>
+  <button class="ghost addjar" type="button" id="jarNew">+ 새 여행 통장 만들기</button>
+  <form id="jarForm" class="jform" hidden autocomplete="off">
+   <h2 id="jfTitle" style="margin:0">새 통장</h2>
+   <label class="field">통장 이름<input id="jfName" maxlength="20" required></label>
+   <label class="field" id="jfKindWrap">종류<select id="jfKind"><option>적금</option><option>예금</option><option value="기타">기타 저축</option></select></label>
+   <label class="field">목표 금액 (원, 없으면 비워 두기)<input id="jfGoal" inputmode="numeric"></label>
+   <label class="field"><span id="jfDueLab">출발일</span><input id="jfDue" type="date"></label>
+   <label class="field">이 앱 쓰기 전에 넣어 둔 돈 (원)<input id="jfStart" inputmode="numeric"></label>
+   <div class="field">색<div class="colors" id="jfColors" role="radiogroup" aria-label="통장 색"></div></div>
+   <label class="check" id="jfDoneWrap" hidden><input type="checkbox" id="jfDone"> 다 모았어요 (통장 보관하기)</label>
+   <div class="btns"><button class="main" type="submit" id="jfSave">만들기</button><button class="ghost" type="button" id="jfCancel">취소</button><button class="ghost" type="button" id="jfDel" hidden>삭제</button></div>
   </form>
+  <details class="donej" id="doneWrap" hidden><summary id="doneSum"></summary><div class="jars" id="doneJars"></div></details>
   <h2 style="margin-top:32px">백업</h2>
   <p class="note">모든 기록을 파일로 내려받거나, 백업 파일에서 다시 불러올 수 있어요. 같은 기록은 겹치지 않고 덮어써요.</p>
   <div class="backup">
@@ -423,6 +454,10 @@ const SAVE = ["여행 적금","적금","예금","기타 저축"];
 const CATS = { out: OUT, in: IN, save: SAVE };
 const KIND = { out: "지출", in: "수입", save: "저축" };
 const TRIP_CAT = "여행 적금", OLD_TRIP = "여행 통장";
+const JC = ["#0057b8", "#7a3cc8", "#0a7d5f", "#c2410c", "#be185d", "#475569"];
+const JKIND = { trip: "여행", "적금": "적금", "예금": "예금", "기타": "기타 저축" };
+const jarCat = j => j.kind === "trip" ? TRIP_CAT : JKIND[j.kind];
+const jrow = j => ({ id: j.id, name: j.name, kind: j.kind, goal: j.goal || 0, due: j.due || "", start: j.start || 0, color: j.color || JC[0], done: !!j.done });
 const DEF = { budget: 0, goal: 10000000, trip: "2027-09-01", start: 0 };
 const WARN = 0.7, DANGER = 0.9;
 const TABS = ["home", "list", "calendar", "fixed", "trip"];
@@ -445,7 +480,7 @@ const dateLabel = d => { const dt = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1,
 const sumOf = (l, type) => l.filter(t => t.type === type).reduce((a, t) => a + t.amt, 0);
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-let sb = null, user = null, txs = [], fixed = [], carry = {}, cfg = { ...DEF }, view = curYm(), editing = null, editingFx = null, lastDel = null, selDay = todayStr(), tab = "home", needMigrate = false;
+let sb = null, user = null, txs = [], fixed = [], carry = {}, cfg = { ...DEF }, view = curYm(), editing = null, editingFx = null, lastDel = null, selDay = todayStr(), tab = "home", needMigrate = false, jars = [], hasJar = false, editingJar = null;
 
 // 한 달 돈 흐름. 남은 돈 = 들어온 돈(수입 + 확인받은 이월) - 지출 - 저축
 function month(ym) {
@@ -456,7 +491,9 @@ function month(ym) {
 }
 const fxPending = ym => fixed.filter(f => f.active && (f.last || "") < ym);
 
-const txRow = t => `<button class="tx ${t.type}" data-id="${esc(t.id)}"><span><em>${esc(t.memo || t.cat)}${t.id.startsWith("fx-") ? '<span class="tag">고정</span>' : ""}</em><small>${esc(t.type === "out" ? t.cat : KIND[t.type] + " · " + t.cat)}</small></span><b class="num">${t.type === "in" ? "+" : "-"}${won(t.amt)}</b></button>`;
+const jarOf = t => t.type === "save" && jars.find(j => j.id === t.jar);
+const jarName = t => (jarOf(t) || {}).name || t.cat;
+const txRow = t => `<button class="tx ${t.type}" data-id="${esc(t.id)}"><span><em>${esc(t.memo || jarName(t))}${t.id.startsWith("fx-") ? '<span class="tag">고정</span>' : ""}</em><small>${esc(t.type === "out" ? t.cat : KIND[t.type] + " · " + jarName(t))}</small></span><b class="num">${t.type === "in" ? "+" : "-"}${won(t.amt)}</b></button>`;
 const byDays = list => { const days = {}; [...list].sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at).forEach(t => (days[t.date] = days[t.date] || []).push(t)); return days; };
 const dayGroups = list => Object.entries(byDays(list)).map(([d, l]) => { const s = sumOf(l, "out"); return `<div class="day"><h3><span>${dateLabel(d)}</span><span class="num">${s ? "-" + won(s) : ""}</span></h3>${l.map(txRow).join("")}</div>`; }).join("");
 
@@ -526,7 +563,7 @@ function renderHome() {
   $("meterUsed").textContent = m.avail ? "들어온 돈의 " + Math.round((m.out + m.save) / m.avail * 100) + "% 사용" + (m.save ? " (파랑: 저축)" : "") : "아직 들어온 돈이 없어요";
   $("meterAll").textContent = "들어온 돈 " + won(m.avail);
   const by = {};
-  m.l.filter(t => t.type === "out" || t.type === "save").forEach(t => { const k = t.type + "|" + t.cat; by[k] = (by[k] || 0) + t.amt; });
+  m.l.filter(t => t.type === "out" || t.type === "save").forEach(t => { const k = t.type + "|" + (t.type === "save" ? jarName(t) : t.cat); by[k] = (by[k] || 0) + t.amt; });
   const rows = Object.entries(by).sort((a, b) => b[1] - a[1]), most = rows.length ? rows[0][1] : 1, gone = m.out + m.save;
   $("cats").innerHTML = rows.length ? rows.map(([k, v]) => { const [ty, c] = k.split("|");
     return `<div class="cat${ty === "save" ? " sv" : ""}"><span>${esc(c)}</span><div class="track"><i style="width:${v / most * 100}%"></i></div><b class="num">${won(v)}<small>${Math.round(v / gone * 100)}%</small></b></div>`; }).join("")
@@ -581,24 +618,49 @@ function renderFixed() {
   }).join("") : `<p class="empty">아직 고정지출이 없어요. 아래에서 휴대폰 요금, 보험료 같은 걸 추가해 보세요.</p>`;
 }
 
+// 저축 통장
+const jkNow = () => $("jkSave").checked ? "save" : "trip";
+function jarStats(j) {
+  const l = txs.filter(t => t.type === "save" && t.jar === j.id).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
+  const saved = (j.start || 0) + l.reduce((a, t) => a + t.amt, 0), mo = l.filter(t => ymOf(t.date) === curYm()).reduce((a, t) => a + t.amt, 0);
+  return { l, saved, mo };
+}
+function jarCard(j) {
+  const { l, saved, mo } = jarStats(j), trip = j.kind === "trip", pct = j.goal ? Math.min(100, Math.floor(saved / j.goal * 100)) : 0;
+  const dLeft = j.due ? Math.round((new Date(j.due + "T00:00") - new Date(todayStr() + "T00:00")) / 864e5) : null;
+  const dd = dLeft === null ? "" : `<span class="jtag dd">${dLeft > 0 ? "D-" + dLeft : dLeft === 0 ? "D-DAY" : (trip ? "출발함" : "만기")}</span>`;
+  const toGo = Math.max(0, (j.goal || 0) - saved), now = curYm();
+  const months = j.due ? Math.max(1, (+j.due.slice(0, 4) - +now.slice(0, 4)) * 12 + (+j.due.slice(5, 7) - +now.slice(5, 7))) : 0;
+  const need = !j.goal ? "목표 없이 모으는 중" : !toGo ? "목표를 다 모았어요" : months && dLeft > 0 ? (trip ? "출발까지" : "만기까지") + " 매달 " + won(Math.ceil(toGo / months / 1000) * 1000) + "씩" : won(toGo) + " 더 모으면 돼요";
+  const log = l.slice(0, 3).map(t => `<div><span>${+t.date.slice(5, 7)}월 ${+t.date.slice(8)}일${t.memo ? " · " + esc(t.memo) : ""}</span><b class="num">+${won(t.amt)}</b></div>`).join("");
+  return `<article class="jar" style="--jc:${esc(j.color || JC[0])}">
+   <div class="jtop"><span class="jname">${esc(j.name)}</span>${trip ? "" : `<span class="jtag">${esc(JKIND[j.kind] || "저축")}</span>`}${dd}</div>
+   <div class="jamt num">${won(saved)}</div>
+   ${j.goal ? `<div class="jbar" role="img" aria-label="목표의 ${pct}%"><i style="width:${pct}%"></i></div>` : ""}
+   <div class="jmeta"><span>${j.goal ? "목표 " + won(j.goal) + " · " + pct + "%" : ""}</span><span>${need}</span></div>
+   <div class="jmeta"><span>이번 달 ${mo ? "+" + won(mo) : "아직 안 넣었어요"}</span>${j.due ? `<span>${trip ? "출발" : "만기"} ${+j.due.slice(5, 7)}월 ${+j.due.slice(8)}일</span>` : ""}</div>
+   ${log ? `<div class="jlog">${log}</div>` : ""}
+   <div class="btns">${j.done ? "" : `<button class="main sm" type="button" data-jadd="${esc(j.id)}">+ 넣기</button>`}<button class="ghost sm" type="button" data-jedit="${esc(j.id)}">고치기</button></div>
+  </article>`;
+}
 function renderTrip() {
-  const tripSaves = txs.filter(t => t.type === "save" && t.cat === TRIP_CAT);
-  const saved = cfg.start + tripSaves.reduce((a, t) => a + t.amt, 0), toGo = Math.max(0, cfg.goal - saved);
-  const thisMonth = tripSaves.filter(t => ymOf(t.date) === curYm()).reduce((a, t) => a + t.amt, 0);
-  const tripYm = ymOf(cfg.trip || DEF.trip), now = curYm();
-  const monthsLeft = Math.max(1, (+tripYm.slice(0, 4) - +now.slice(0, 4)) * 12 + (+tripYm.slice(5) - +now.slice(5)));
-  const dLeft = Math.round((new Date(cfg.trip + "T00:00") - new Date(todayStr() + "T00:00")) / 864e5);
-  $("saved").textContent = won(saved);
-  $("savedNote").textContent = "목표의 " + (cfg.goal ? Math.floor(saved / cfg.goal * 100) : 0) + "%";
-  $("toGo").textContent = won(toGo);
-  $("tripWhen").textContent = isNaN(dLeft) ? "" : dLeft > 0 ? "출발까지 " + dLeft + "일" : dLeft === 0 ? "오늘 출발" : "출발일이 지났어요";
-  $("need").textContent = toGo ? won(Math.ceil(toGo / monthsLeft / 1000) * 1000) : "0원";
-  $("needNote").textContent = toGo ? "출발까지 " + monthsLeft + "개월 동안" : "목표 달성";
-  $("tripFill").style.width = (cfg.goal ? Math.min(100, saved / cfg.goal * 100) : 0) + "%";
-  $("tripMonth").textContent = "이번 달에 넣은 돈 " + won(thisMonth);
-  $("tripGoal").textContent = "목표 " + won(cfg.goal);
-  $("saves").innerHTML = SAVE.filter(c => c !== TRIP_CAT).map(c => { const l = txs.filter(t => t.type === "save" && t.cat === c), all = l.reduce((a, t) => a + t.amt, 0), mo = l.filter(t => ymOf(t.date) === curYm()).reduce((a, t) => a + t.amt, 0);
-    return `<div><span class="lab">${esc(c)}</span><b class="num">${won(all)}</b><span class="note">이번 달 ${won(mo)}</span></div>`; }).join("");
+  if (!hasJar) {
+    $("jars").innerHTML = `<p class="banner">여행별 통장을 쓰려면 Supabase SQL Editor에서 migration-3.sql을 한 번 실행해 주세요.</p>`;
+    ["jarNew", "doneWrap"].forEach(id => $(id).hidden = true); $("parkSum").textContent = won(txs.filter(t => t.type === "save").reduce((a, t) => a + t.amt, 0)); $("parkNote").textContent = ""; $("parkBar").innerHTML = $("parkLegend").innerHTML = ""; return;
+  }
+  const act = jars.filter(j => !j.done), stats = act.map(j => ({ j, ...jarStats(j) })), total = stats.reduce((a, x) => a + x.saved, 0), mo = stats.reduce((a, x) => a + x.mo, 0);
+  $("parkSum").textContent = won(total);
+  $("parkNote").textContent = act.length ? "통장 " + act.length + "개에 나눠 담았어요" + (mo ? " · 이번 달 +" + won(mo) : "") : "통장을 만들어 목적별로 돈을 나눠 담아 보세요";
+  $("parkBar").innerHTML = total ? stats.filter(x => x.saved).map(x => `<i style="width:${x.saved / total * 100}%;background:${esc(x.j.color)}" title="${esc(x.j.name)} ${won(x.saved)}"></i>`).join("") : "";
+  $("parkBar").setAttribute("aria-label", stats.map(x => x.j.name + " " + won(x.saved)).join(", "));
+  $("parkLegend").innerHTML = stats.map(x => `<span><i style="background:${esc(x.j.color)}"></i>${esc(x.j.name)} <b class="num" style="color:var(--ink)">${won(x.saved)}</b></span>`).join("");
+  const trip = jkNow() === "trip", mine = jars.filter(j => (j.kind === "trip") === trip);
+  const on = mine.filter(j => !j.done), off = mine.filter(j => j.done);
+  $("jars").innerHTML = on.length ? on.map(jarCard).join("") : `<p class="empty">${trip ? "아직 여행 통장이 없어요. 2월 여행, 9월 여행처럼 여행마다 통장을 만들어 따로 모아 보세요." : "아직 적금·예금 통장이 없어요."}</p>`;
+  $("jarNew").textContent = trip ? "+ 새 여행 통장 만들기" : "+ 새 적금·예금 통장 만들기";
+  $("jarNew").hidden = !$("jarForm").hidden;
+  $("doneWrap").hidden = !off.length; $("doneSum").textContent = "다 모은 통장 " + off.length + "개";
+  $("doneJars").innerHTML = off.map(jarCard).join("");
 }
 
 function render() {
@@ -615,33 +677,36 @@ addEventListener("hashchange", route);
 
 // 기록 시트
 const kindNow = () => $("kIn").checked ? "in" : $("kSave").checked ? "save" : "out";
-function chips() {
-  const list = CATS[kindNow()], cur = document.querySelector("input[name=cat]:checked")?.value;
-  $("chips").innerHTML = list.map((c, i) => `<label><input type="radio" name="cat" id="cat${i}" value="${esc(c)}"${(list.includes(cur) ? c === cur : i === 0) ? " checked" : ""}><span>${esc(c)}</span></label>`).join("");
+function chips(pick) {
+  const k = kindNow(), useJar = k === "save" && hasJar;
+  const opts = useJar ? jars.filter(j => !j.done || j.id === pick?.slice(4)).map(j => ["jar:" + j.id, j.name]) : CATS[k].map(c => [c, c]);
+  const vals = opts.map(o => o[0]), cur = pick || document.querySelector("input[name=cat]:checked")?.value;
+  $("chips").innerHTML = opts.map(([v, c], i) => `<label><input type="radio" name="cat" id="cat${i}" value="${esc(v)}"${(vals.includes(cur) ? v === cur : i === 0) ? " checked" : ""}><span>${esc(c)}</span></label>`).join("")
+    + (useJar ? `<button type="button" class="newjar" id="chipNewJar">+ 새 통장</button>` : "");
 }
-function openSheet(t, date, kind) {
+$("chips").addEventListener("click", e => { if (e.target.id === "chipNewJar") { closeSheet(); location.hash = "#trip"; setTimeout(() => openJarForm(null), 50); } });
+function openSheet(t, date, kind, jarId) {
   editing = t ? t.id : null;
   const k = t ? t.type : kind || "out";
-  $({ out: "kOut", in: "kIn", save: "kSave" }[k]).checked = true; chips();
-  if (t) { const r = [...document.querySelectorAll("input[name=cat]")].find(x => x.value === t.cat); if (r) r.checked = true; }
+  $({ out: "kOut", in: "kIn", save: "kSave" }[k]).checked = true;
+  chips(t ? (t.type === "save" && hasJar && t.jar ? "jar:" + t.jar : t.cat) : jarId ? "jar:" + jarId : undefined);
   $("amount").value = t ? NF.format(t.amt) : ""; $("memo").value = t ? t.memo || "" : ""; $("date").value = t ? t.date : date || todayStr();
   $("formTitle").textContent = t ? "기록 고치기" : "기록하기"; $("save").textContent = t ? "고친 내용 저장" : "저장"; $("del").hidden = !t; $("formNote").textContent = "";
   $("sheet").hidden = false; if (!t) setTimeout(() => $("amount").focus(), 50);
 }
 function closeSheet() { $("sheet").hidden = true; editing = null; }
 $("fab").addEventListener("click", () => openSheet(null, tab === "calendar" ? selDay : null));
-$("tripAdd").addEventListener("click", () => openSheet(null, null, "save"));
 $("close").addEventListener("click", closeSheet);
 $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) closeSheet(); });
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
 $("quick").innerHTML = [1000, 5000, 10000, 50000].map(v => `<button type="button" data-add="${v}">+${NF.format(v)}</button>`).join("");
 $("quick").addEventListener("click", e => { const b = e.target.closest("[data-add]"); if (b) $("amount").value = NF.format(digits($("amount").value) + +b.dataset.add); });
-["amount", "fxAmt", "sGoal", "sStart", "budIn"].forEach(id => $(id).addEventListener("input", () => { const v = digits($(id).value); $(id).value = v ? NF.format(v) : ""; }));
-["kOut", "kIn", "kSave"].forEach(id => $(id).addEventListener("change", chips));
+["amount", "fxAmt", "budIn", "jfGoal", "jfStart"].forEach(id => $(id).addEventListener("input", () => { const v = digits($(id).value); $(id).value = v ? NF.format(v) : ""; }));
+["kOut", "kIn", "kSave"].forEach(id => $(id).addEventListener("change", () => chips()));
 
-const row = t => ({ id: t.id, type: t.type, amt: t.amt, cat: t.cat, memo: t.memo || "", date: t.date, at: t.at });
-const cache = () => { try { localStorage.setItem("gb-cache", JSON.stringify({ uid: user?.id, txs, cfg, fixed, carry })); } catch (e) {} };
-const fail = (what, error) => { if (error) toast(what + "하지 못했어요. " + (/type_check|fixed|carry/.test(error.message || "") ? "데이터베이스 업데이트(migration-2.sql)가 필요해요" : "인터넷 연결을 확인해 주세요"), false); };
+const row = t => Object.assign({ id: t.id, type: t.type, amt: t.amt, cat: t.cat, memo: t.memo || "", date: t.date, at: t.at }, hasJar ? { jar: t.jar || "" } : {});
+const cache = () => { try { localStorage.setItem("gb-cache", JSON.stringify({ uid: user?.id, txs, cfg, fixed, carry, jars, hasJar })); } catch (e) {} };
+const fail = (what, error) => { if (error) toast(what + "하지 못했어요. " + (/type_check|fixed|carry|jar/.test(error.message || "") ? "데이터베이스 업데이트(migration-3.sql)가 필요해요" : "인터넷 연결을 확인해 주세요"), false); };
 async function put(t) {
   const i = txs.findIndex(x => x.id === t.id); if (i >= 0) txs[i] = t; else txs.push(t); render(); cache();
   const { error } = await sb.from("entries").upsert(row(t)); fail("저장", error);
@@ -658,9 +723,11 @@ $("toastUndo").addEventListener("click", () => { if (lastDel) put(lastDel); last
 $("f").addEventListener("submit", e => {
   e.preventDefault();
   const amt = digits($("amount").value); if (!amt) { $("formNote").textContent = "금액을 입력해 주세요"; $("amount").focus(); return; }
-  const type = kindNow(), cat = document.querySelector("input[name=cat]:checked")?.value || CATS[type][0];
+  const type = kindNow(), picked = document.querySelector("input[name=cat]:checked")?.value || "";
+  let cat = picked || CATS[type][0], jar = "";
+  if (type === "save" && hasJar) { const j = jars.find(x => "jar:" + x.id === picked); if (!j) { $("formNote").textContent = "넣을 통장을 골라 주세요. 없으면 + 새 통장을 눌러 만들어요"; return; } jar = j.id; cat = jarCat(j); }
   const old = editing && txs.find(x => x.id === editing);
-  const t = { id: editing || uid("t"), type, amt, cat, memo: $("memo").value.trim().slice(0, 60), date: $("date").value || todayStr(), at: old ? old.at : Date.now() };
+  const t = { id: editing || uid("t"), type, amt, cat, jar, memo: $("memo").value.trim().slice(0, 60), date: $("date").value || todayStr(), at: old ? old.at : Date.now() };
   if (tab !== "trip") view = ymOf(t.date);
   if (tab === "calendar") selDay = t.date;
   const ym = ymOf(t.date), before = month(ym).out;
@@ -672,7 +739,9 @@ $("del").addEventListener("click", () => { const id = editing; closeSheet(); if 
 document.querySelector("main").addEventListener("click", e => {
   const b = e.target.closest(".tx"); if (b) { const t = txs.find(x => x.id === b.dataset.id); if (t) openSheet(t); return; }
   const c = e.target.closest(".cell[data-day]"); if (c) { selDay = c.dataset.day; render(); return; }
-  const f = e.target.closest(".fx[data-fx]"); if (f) { const x = fixed.find(y => y.id === f.dataset.fx); if (x) editFx(x); }
+  const f = e.target.closest(".fx[data-fx]"); if (f) { const x = fixed.find(y => y.id === f.dataset.fx); if (x) editFx(x); return; }
+  const ja = e.target.closest("[data-jadd]"); if (ja) { openSheet(null, null, "save", ja.dataset.jadd); return; }
+  const je = e.target.closest("[data-jedit]"); if (je) { const j = jars.find(x => x.id === je.dataset.jedit); if (j) openJarForm(j); }
 });
 $("addDay").addEventListener("click", () => openSheet(null, selDay));
 $("prev").addEventListener("click", () => { view = addMonth(view, -1); render(); });
@@ -779,21 +848,70 @@ async function runFixed() {
   fxRunning = false; cache(); render();
 }
 
-function fillSettings() { $("sGoal").value = NF.format(cfg.goal); $("sTrip").value = cfg.trip; $("sStart").value = NF.format(cfg.start); }
-$("s").addEventListener("submit", async e => {
+// 통장 만들기·고치기
+function openJarForm(j) {
+  editingJar = j ? j.id : null;
+  const trip = j ? j.kind === "trip" : jkNow() === "trip";
+  if (j) $(trip ? "jkTrip" : "jkSave").checked = true;
+  $("jarForm").hidden = false; $("jarNew").hidden = true; $("jarForm").dataset.trip = trip ? "1" : "";
+  $("jfTitle").textContent = j ? "통장 고치기" : trip ? "새 여행 통장" : "새 적금·예금 통장";
+  $("jfKindWrap").hidden = trip; $("jfDueLab").textContent = trip ? "출발일" : "만기일 (없으면 비워 두기)";
+  $("jfName").placeholder = trip ? "예: 2월 오사카" : "예: 청년 적금";
+  $("jfName").value = j ? j.name : ""; $("jfKind").value = j && !trip ? j.kind : "적금";
+  $("jfGoal").value = j && j.goal ? NF.format(j.goal) : ""; $("jfDue").value = j ? j.due || "" : ""; $("jfStart").value = j && j.start ? NF.format(j.start) : "";
+  const used = jars.map(x => x.color), c = j ? j.color : JC.find(x => !used.includes(x)) || JC[jars.length % JC.length];
+  $("jfColors").innerHTML = JC.map((x, i) => `<label><input type="radio" name="jc" value="${x}" aria-label="색 ${i + 1}"${x === c ? " checked" : ""}><span style="--c:${x}"></span></label>`).join("");
+  $("jfDoneWrap").hidden = !j; $("jfDone").checked = !!(j && j.done); $("jfDel").hidden = !j; $("jfSave").textContent = j ? "고친 내용 저장" : "만들기";
+  render(); $("jarForm").scrollIntoView({ block: "start" }); $("jfName").focus();
+}
+function closeJarForm() { editingJar = null; $("jarForm").hidden = true; render(); }
+$("jarNew").addEventListener("click", () => openJarForm(null));
+$("jfCancel").addEventListener("click", closeJarForm);
+["jkTrip", "jkSave"].forEach(id => $(id).addEventListener("change", () => { $("jarForm").hidden = true; editingJar = null; render(); }));
+$("jarForm").addEventListener("submit", async e => {
   e.preventDefault();
-  cfg = { ...cfg, goal: digits($("sGoal").value), trip: $("sTrip").value || DEF.trip, start: digits($("sStart").value) };
-  render(); cache();
-  const { error } = await sb.from("settings").upsert({ user_id: user.id, ...cfg });
-  toast(error ? "설정을 저장하지 못했어요" : "설정을 저장했어요", false);
+  const name = $("jfName").value.trim().slice(0, 20); if (!name) return;
+  const old = editingJar && jars.find(x => x.id === editingJar);
+  const j = { id: old ? old.id : uid("j"), name, kind: $("jarForm").dataset.trip ? "trip" : $("jfKind").value, goal: digits($("jfGoal").value), due: $("jfDue").value || "", start: digits($("jfStart").value), color: document.querySelector("input[name=jc]:checked")?.value || JC[0], done: old ? $("jfDone").checked : false };
+  const i = jars.findIndex(x => x.id === j.id); if (i >= 0) jars[i] = j; else jars.push(j);
+  closeJarForm(); cache();
+  const { error } = await sb.from("jars").upsert(jrow(j)); fail("통장을 저장", error);
+  if (!error) toast(old ? (j.done && !old.done ? "'" + name + "' 통장을 보관했어요. 수고했어요!" : "통장을 고쳤어요") : "'" + name + "' 통장을 만들었어요", false);
+  if (old && old.kind !== j.kind) { const l = txs.filter(t => t.type === "save" && t.jar === j.id); l.forEach(t => t.cat = jarCat(j)); if (l.length) await sb.from("entries").upsert(l.map(row)); }
 });
+$("jfDel").addEventListener("click", async () => {
+  const j = jars.find(x => x.id === editingJar); if (!j) return;
+  const n = txs.filter(t => t.type === "save" && t.jar === j.id).length;
+  if (n) { toast("넣은 기록이 " + n + "건 있어서 지울 수 없어요. '다 모았어요'로 보관해 주세요", false); return; }
+  jars = jars.filter(x => x.id !== j.id); closeJarForm(); cache();
+  const { error } = await sb.from("jars").delete().eq("id", j.id); fail("삭제", error);
+  if (!error) toast("통장을 지웠어요", false);
+});
+// 통장이 없는 예전 저축 기록을 통장으로 옮기기
+async function adoptSaves(st) {
+  const loose = txs.filter(t => t.type === "save" && !t.jar), made = [];
+  const kindOf = c => c === TRIP_CAT || c === OLD_TRIP ? "trip" : c === "적금" || c === "예금" ? c : "기타";
+  const color = () => JC.find(x => ![...jars, ...made].some(j => j.color === x)) || JC[(jars.length + made.length) % JC.length];
+  const tripJar = () => ({ id: uid("j"), name: "여행", kind: "trip", goal: +(st && st.goal) || 0, due: (st && st.trip) || "", start: +(st && st.start) || 0, color: color(), done: false });
+  for (const t of loose) {
+    const kind = kindOf(t.cat), all = [...jars, ...made];
+    let j = all.find(x => !x.done && x.kind === kind && (kind === "trip" || x.name === JKIND[kind]));
+    if (!j) { j = kind === "trip" ? tripJar() : { id: uid("j"), name: JKIND[kind], kind, goal: 0, due: "", start: 0, color: color(), done: false }; made.push(j); }
+    t.jar = j.id; t.cat = jarCat(j);
+  }
+  if (!jars.length && !made.some(j => j.kind === "trip") && st && +st.start > 0) made.push(tripJar());
+  if (made.length) { const { error } = await sb.from("jars").upsert(made.map(jrow)); if (error) throw error; jars.push(...made); }
+  if (loose.length) { const { error } = await sb.from("entries").upsert(loose.map(row)); if (error) throw error; }
+}
 function banner(s) { $("banner").innerHTML = s ? `<div class="banner">${esc(s)}</div>` : ""; }
 
 // 로그인과 동기화
 async function fetchAll() {
+  const jr = await sb.from("jars").select("id,name,kind,goal,due,start,color,done").order("created_at");
+  hasJar = !jr.error;
   const list = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await sb.from("entries").select("id,type,amt,cat,memo,date,at").order("date").range(from, from + 999);
+    const { data, error } = await sb.from("entries").select("id,type,amt,cat,memo,date,at" + (hasJar ? ",jar" : "")).order("date").range(from, from + 999);
     if (error) throw error;
     list.push(...data); if (data.length < 1000) break;
   }
@@ -802,22 +920,22 @@ async function fetchAll() {
   const [fx, cr] = await Promise.all([sb.from("fixed").select("id,name,amt,cat,day,active,last"), sb.from("carry").select("month,amount,ok")]);
   needMigrate = !!(fx.error || cr.error);
   txs = list.map(t => ({ ...t, amt: +t.amt, at: +t.at || 0, memo: t.memo || "" }));
-  const old = txs.filter(t => t.type === "save" && t.cat === OLD_TRIP);
-  if (old.length) { old.forEach(t => t.cat = TRIP_CAT); await sb.from("entries").upsert(old.map(row)); }
+  if (hasJar) { jars = jr.data.map(j => ({ ...j, goal: +j.goal || 0, start: +j.start || 0 })); await adoptSaves(st); }
+  else { const old = txs.filter(t => t.type === "save" && t.cat === OLD_TRIP); if (old.length) { old.forEach(t => t.cat = TRIP_CAT); await sb.from("entries").upsert(old.map(row)); } }
   cfg = { ...DEF, ...(st ? { budget: +st.budget || 0, goal: +st.goal, trip: st.trip || DEF.trip, start: +st.start } : {}) };
   if (!fx.error) fixed = fx.data.map(f => ({ ...f, amt: +f.amt, day: +f.day }));
   if (!cr.error) { carry = {}; cr.data.forEach(c => carry[c.month] = { month: c.month, amount: +c.amount, ok: c.ok }); }
-  cache(); if (!document.querySelector("#s :focus")) fillSettings(); render();
+  cache(); render();
 }
 async function sync() {
   if (!user) return;
-  try { await fetchAll(); banner(needMigrate ? "고정지출과 이월을 쓰려면 Supabase SQL Editor에서 migration-2.sql을 한 번 실행해 주세요." : ""); await runFixed(); }
+  try { await fetchAll(); banner(needMigrate ? "고정지출과 이월을 쓰려면 Supabase SQL Editor에서 migration-2.sql을 한 번 실행해 주세요." : !hasJar ? "여행별 통장을 쓰려면 Supabase SQL Editor에서 migration-3.sql을 한 번 실행해 주세요." : ""); await runFixed(); }
   catch (e) { banner("최신 기록을 불러오지 못했어요. 저장된 기록을 보여주고 있어요."); }
 }
 function showApp(on) { $("auth").hidden = on; $("app").hidden = !on; $("tabs").hidden = !on; $("fab").hidden = !on; $("mnav").hidden = !on; }
 async function enter(u) {
   user = u; showApp(true); $("who").textContent = u.email + " 로 로그인됨";
-  try { const c = JSON.parse(localStorage.getItem("gb-cache") || "null"); if (c && c.uid === u.id) { txs = c.txs || []; cfg = { ...DEF, ...c.cfg }; fixed = c.fixed || []; carry = c.carry || {}; fillSettings(); render(); } } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem("gb-cache") || "null"); if (c && c.uid === u.id) { txs = c.txs || []; cfg = { ...DEF, ...c.cfg }; fixed = c.fixed || []; carry = c.carry || {}; jars = c.jars || []; hasJar = !!c.hasJar; render(); } } catch (e) {}
   await sync();
 }
 $("af").addEventListener("submit", async e => {
@@ -834,13 +952,13 @@ $("aSignup").addEventListener("click", async () => {
   if (data.session) { $("aPass").value = ""; enter(data.user); }
   else $("aMsg").textContent = "확인 메일을 보냈어요. 메일의 링크를 누른 뒤 여기서 로그인해 주세요.";
 });
-$("logout").addEventListener("click", async () => { await sb.auth.signOut(); try { localStorage.removeItem("gb-cache"); } catch (e) {} user = null; txs = []; fixed = []; carry = {}; cfg = { ...DEF }; showApp(false); });
+$("logout").addEventListener("click", async () => { await sb.auth.signOut(); try { localStorage.removeItem("gb-cache"); } catch (e) {} user = null; txs = []; fixed = []; carry = {}; jars = []; cfg = { ...DEF }; showApp(false); });
 addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sync(); });
 addEventListener("online", sync);
 
 // 백업
 $("exp").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify({ app: "gagyebu", version: 2, exported: new Date().toISOString(), settings: cfg, fixed, carry: Object.values(carry), entries: txs.map(row) }, null, 1)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ app: "gagyebu", version: 2, exported: new Date().toISOString(), settings: cfg, fixed, carry: Object.values(carry), jars: jars.map(jrow), entries: txs.map(row) }, null, 1)], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "가계부-백업-" + todayStr() + ".json"; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 });
@@ -849,7 +967,9 @@ $("imp").addEventListener("change", async e => {
   try {
     const d = JSON.parse(await file.text()), okDate = /^\d{4}-\d{2}-\d{2}$/;
     const list = (Array.isArray(d.entries) ? d.entries : []).filter(t => t && typeof t.id === "string" && CATS[t.type] && +t.amt > 0 && okDate.test(t.date))
-      .map(t => ({ id: t.id.slice(0, 64), type: t.type, amt: Math.round(+t.amt), cat: String(t.cat || "기타").slice(0, 20), memo: String(t.memo || "").slice(0, 60), date: t.date, at: +t.at || Date.now() }));
+      .map(t => ({ id: t.id.slice(0, 64), type: t.type, amt: Math.round(+t.amt), cat: String(t.cat || "기타").slice(0, 20), memo: String(t.memo || "").slice(0, 60), date: t.date, at: +t.at || Date.now(), ...(hasJar ? { jar: String(t.jar || "").slice(0, 64) } : {}) }));
+    const jl = hasJar && Array.isArray(d.jars) ? d.jars.filter(j => j && typeof j.id === "string" && j.name && JKIND[j.kind]).map(j => jrow({ ...j, id: j.id.slice(0, 64), name: String(j.name).slice(0, 20), goal: Math.max(0, Math.round(+j.goal || 0)), start: Math.max(0, Math.round(+j.start || 0)), due: okDate.test(j.due) ? j.due : "", color: JC.includes(j.color) ? j.color : JC[0] })) : [];
+    if (jl.length) { const { error } = await sb.from("jars").upsert(jl); if (error) throw error; }
     for (let i = 0; i < list.length; i += 500) { const { error } = await sb.from("entries").upsert(list.slice(i, i + 500)); if (error) throw error; }
     const fx = (Array.isArray(d.fixed) ? d.fixed : []).filter(f => f && typeof f.id === "string" && f.name && +f.amt > 0 && +f.day >= 1 && +f.day <= 31)
       .map(f => ({ id: f.id.slice(0, 64), name: String(f.name).slice(0, 30), amt: Math.round(+f.amt), cat: String(f.cat || "기타").slice(0, 20), day: Math.round(+f.day), active: f.active !== false, last: /^\d{4}-\d{2}$/.test(f.last) ? f.last : "" }));
@@ -861,7 +981,7 @@ $("imp").addEventListener("change", async e => {
   } catch (err) { toast("불러오지 못했어요: 가계부 백업 파일인지 확인해 주세요", false); }
 });
 
-chips(); fillSettings(); resetFx(); route();
+chips(); resetFx(); route();
 (async () => {
   const URL_ = window.SB_URL, KEY = window.SB_KEY;
   if (!URL_ || !KEY || /YOUR_/.test(URL_ + KEY) || !window.supabase) { showApp(false); $("af").hidden = true; $("authNote").textContent = window.supabase ? "아직 데이터베이스가 연결되지 않았어요. config.js에 Supabase 주소와 키를 넣어 주세요." : "로그인 도구를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 열어 주세요."; return; }
