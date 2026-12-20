@@ -105,3 +105,7 @@ alter table public.jars enable row level security;
 drop policy if exists "own jars" on public.jars;
 create policy "own jars" on public.jars for all to authenticated
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- ===== 업데이트 4 =====
+alter table public.entries drop constraint if exists entries_type_check;
+alter table public.entries add constraint entries_type_check check (type in ('out', 'in', 'save', 'take'));

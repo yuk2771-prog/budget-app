@@ -1,5 +1,5 @@
 // 앱 화면 파일을 저장해 두었다가 인터넷이 느리거나 없을 때도 열리게 해요. 기록 데이터는 저장하지 않아요.
-const CACHE = "gagyebu-v7";
+const CACHE = "gagyebu-v8";
 const SHELL = ["./", "index.html", "config.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"];
 

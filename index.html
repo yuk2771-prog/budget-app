@@ -144,6 +144,8 @@ main section{padding-block:24px 40px}
 .tx b{align-self:center}
 .tx.in b{color:var(--red)}
 .tx.save b{color:var(--blue)}
+.tx.take b{color:var(--blue)}
+.jlog b.neg{color:var(--grey)}
 .tag{display:inline-block;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:6px;color:var(--grey)}
 .filters{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
 @media(max-width:640px){.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters .seg{grid-column:1/-1}}
@@ -425,10 +427,18 @@ main section{padding-block:24px 40px}
     <label><input type="radio" name="kind" id="kOut" value="out" checked><span>지출</span></label>
     <label><input type="radio" name="kind" id="kIn" value="in"><span>수입</span></label>
     <label><input type="radio" name="kind" id="kSave" value="save"><span>저축</span></label>
+    <label><input type="radio" name="kind" id="kTake" value="take"><span>꺼내기</span></label>
    </div>
    <div class="amt"><input id="amount" inputmode="numeric" placeholder="0" aria-label="금액"><span>원</span></div>
    <div class="quick" id="quick"></div>
    <div class="chips" id="chips" role="radiogroup" aria-label="분류"></div>
+   <div id="takeWrap" hidden>
+    <div class="seg" role="radiogroup" aria-label="꺼낸 돈을 어떻게 했나요">
+     <label><input type="radio" name="th" id="thUse" value="바로 씀" checked><span>목적대로 썼어요</span></label>
+     <label><input type="radio" name="th" id="thBack" value="생활비로"><span>생활비로 옮겼어요</span></label>
+    </div>
+    <p class="note" id="takeNote" style="margin:6px 0 0"></p>
+   </div>
    <div class="row2">
     <label class="field">메모<input id="memo" maxlength="60" placeholder="예: 점심, 버스, 월세"></label>
     <label class="field">날짜<input id="date" type="date"></label>
@@ -451,8 +461,9 @@ main section{padding-block:24px 40px}
 const OUT = ["식비","카페·간식","교통","쇼핑","생활","주거·통신","보험","구독","문화·여가","의료","기타"];
 const IN = ["월급","부수입","이자","용돈","기타 수입"];
 const SAVE = ["여행 적금","적금","예금","기타 저축"];
-const CATS = { out: OUT, in: IN, save: SAVE };
-const KIND = { out: "지출", in: "수입", save: "저축" };
+const TAKE = ["바로 씀", "생활비로"];
+const CATS = { out: OUT, in: IN, save: SAVE, take: TAKE };
+const KIND = { out: "지출", in: "수입", save: "저축", take: "꺼내기" };
 const TRIP_CAT = "여행 적금", OLD_TRIP = "여행 통장";
 const JC = ["#0057b8", "#7a3cc8", "#0a7d5f", "#c2410c", "#be185d", "#475569"];
 const JKIND = { trip: "여행", "적금": "적금", "예금": "예금", "기타": "기타 저축" };
@@ -487,13 +498,14 @@ function month(ym) {
   const l = txs.filter(t => ymOf(t.date) === ym);
   const out = sumOf(l, "out"), inc = sumOf(l, "in"), save = sumOf(l, "save");
   const c = carry[ym], cin = c && c.ok ? c.amount : 0;
-  return { l, out, inc, save, cin, avail: inc + cin, left: inc + cin - out - save };
+  const back = l.filter(t => t.type === "take" && t.cat === "생활비로").reduce((a, t) => a + t.amt, 0);
+  return { l, out, inc, save, cin, back, avail: inc + cin + back, left: inc + cin + back - out - save };
 }
 const fxPending = ym => fixed.filter(f => f.active && (f.last || "") < ym);
 
-const jarOf = t => t.type === "save" && jars.find(j => j.id === t.jar);
+const jarOf = t => (t.type === "save" || t.type === "take") && jars.find(j => j.id === t.jar);
 const jarName = t => (jarOf(t) || {}).name || t.cat;
-const txRow = t => `<button class="tx ${t.type}" data-id="${esc(t.id)}"><span><em>${esc(t.memo || jarName(t))}${t.id.startsWith("fx-") ? '<span class="tag">고정</span>' : ""}</em><small>${esc(t.type === "out" ? t.cat : KIND[t.type] + " · " + jarName(t))}</small></span><b class="num">${t.type === "in" ? "+" : "-"}${won(t.amt)}</b></button>`;
+const txRow = t => `<button class="tx ${t.type}" data-id="${esc(t.id)}"><span><em>${esc(t.memo || jarName(t))}${t.id.startsWith("fx-") ? '<span class="tag">고정</span>' : ""}</em><small>${esc(t.type === "out" ? t.cat : t.type === "take" ? jarName(t) + "에서 꺼냄 · " + (t.cat === "생활비로" ? "생활비로" : "목적대로 씀") : KIND[t.type] + " · " + jarName(t))}</small></span><b class="num">${t.type === "in" || (t.type === "take" && t.cat === "생활비로") ? "+" : "-"}${won(t.amt)}</b></button>`;
 const byDays = list => { const days = {}; [...list].sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at).forEach(t => (days[t.date] = days[t.date] || []).push(t)); return days; };
 const dayGroups = list => Object.entries(byDays(list)).map(([d, l]) => { const s = sumOf(l, "out"); return `<div class="day"><h3><span>${dateLabel(d)}</span><span class="num">${s ? "-" + won(s) : ""}</span></h3>${l.map(txRow).join("")}</div>`; }).join("");
 
@@ -549,7 +561,7 @@ function renderHome() {
   $("left").textContent = won(m.left);
   $("left").className = "num" + (m.left < 0 ? " over" : "");
   $("income").textContent = won(m.avail);
-  $("incomeNote").textContent = [m.cin ? "이월 " + won(m.cin) + " 포함" : "", m.save ? "저축으로 " + won(m.save) + " 보냄" : ""].filter(Boolean).join(" · ");
+  $("incomeNote").textContent = [m.cin ? "이월 " + won(m.cin) + " 포함" : "", m.back ? "통장에서 꺼낸 " + won(m.back) + " 포함" : "", m.save ? "저축으로 " + won(m.save) + " 보냄" : ""].filter(Boolean).join(" · ");
   const pend = view >= curYm() ? fxPending(view) : [];
   const pendSum = pend.reduce((a, f) => a + f.amt, 0);
   $("fxLeft").textContent = pend.length ? won(pendSum) : "없음";
@@ -621,26 +633,27 @@ function renderFixed() {
 // 저축 통장
 const jkNow = () => $("jkSave").checked ? "save" : "trip";
 function jarStats(j) {
-  const l = txs.filter(t => t.type === "save" && t.jar === j.id).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
-  const saved = (j.start || 0) + l.reduce((a, t) => a + t.amt, 0), mo = l.filter(t => ymOf(t.date) === curYm()).reduce((a, t) => a + t.amt, 0);
-  return { l, saved, mo };
+  const l = txs.filter(t => (t.type === "save" || t.type === "take") && t.jar === j.id).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
+  const put = l.filter(t => t.type === "save").reduce((a, t) => a + t.amt, 0), took = l.filter(t => t.type === "take").reduce((a, t) => a + t.amt, 0);
+  const mo = l.filter(t => t.type === "save" && ymOf(t.date) === curYm()).reduce((a, t) => a + t.amt, 0);
+  return { l, saved: (j.start || 0) + put - took, put, took, mo };
 }
 function jarCard(j) {
-  const { l, saved, mo } = jarStats(j), trip = j.kind === "trip", pct = j.goal ? Math.min(100, Math.floor(saved / j.goal * 100)) : 0;
+  const { l, saved, mo, took } = jarStats(j), trip = j.kind === "trip", pct = j.goal ? Math.min(100, Math.floor(saved / j.goal * 100)) : 0;
   const dLeft = j.due ? Math.round((new Date(j.due + "T00:00") - new Date(todayStr() + "T00:00")) / 864e5) : null;
   const dd = dLeft === null ? "" : `<span class="jtag dd">${dLeft > 0 ? "D-" + dLeft : dLeft === 0 ? "D-DAY" : (trip ? "출발함" : "만기")}</span>`;
   const toGo = Math.max(0, (j.goal || 0) - saved), now = curYm();
   const months = j.due ? Math.max(1, (+j.due.slice(0, 4) - +now.slice(0, 4)) * 12 + (+j.due.slice(5, 7) - +now.slice(5, 7))) : 0;
   const need = !j.goal ? "목표 없이 모으는 중" : !toGo ? "목표를 다 모았어요" : months && dLeft > 0 ? (trip ? "출발까지" : "만기까지") + " 매달 " + won(Math.ceil(toGo / months / 1000) * 1000) + "씩" : won(toGo) + " 더 모으면 돼요";
-  const log = l.slice(0, 3).map(t => `<div><span>${+t.date.slice(5, 7)}월 ${+t.date.slice(8)}일${t.memo ? " · " + esc(t.memo) : ""}</span><b class="num">+${won(t.amt)}</b></div>`).join("");
+  const log = l.slice(0, 3).map(t => `<div><span>${+t.date.slice(5, 7)}월 ${+t.date.slice(8)}일${t.memo ? " · " + esc(t.memo) : ""}</span>${t.type === "take" ? `<b class="num neg">−${won(t.amt)} 꺼냄</b>` : `<b class="num">+${won(t.amt)}</b>`}</div>`).join("");
   return `<article class="jar" style="--jc:${esc(j.color || JC[0])}">
    <div class="jtop"><span class="jname">${esc(j.name)}</span>${trip ? "" : `<span class="jtag">${esc(JKIND[j.kind] || "저축")}</span>`}${dd}</div>
    <div class="jamt num">${won(saved)}</div>
    ${j.goal ? `<div class="jbar" role="img" aria-label="목표의 ${pct}%"><i style="width:${pct}%"></i></div>` : ""}
    <div class="jmeta"><span>${j.goal ? "목표 " + won(j.goal) + " · " + pct + "%" : ""}</span><span>${need}</span></div>
-   <div class="jmeta"><span>이번 달 ${mo ? "+" + won(mo) : "아직 안 넣었어요"}</span>${j.due ? `<span>${trip ? "출발" : "만기"} ${+j.due.slice(5, 7)}월 ${+j.due.slice(8)}일</span>` : ""}</div>
+   <div class="jmeta"><span>이번 달 ${mo ? "+" + won(mo) : "아직 안 넣었어요"}${took ? " · 지금까지 " + won(took) + " 꺼냄" : ""}</span>${j.due ? `<span>${trip ? "출발" : "만기"} ${+j.due.slice(5, 7)}월 ${+j.due.slice(8)}일</span>` : ""}</div>
    ${log ? `<div class="jlog">${log}</div>` : ""}
-   <div class="btns">${j.done ? "" : `<button class="main sm" type="button" data-jadd="${esc(j.id)}">+ 넣기</button>`}<button class="ghost sm" type="button" data-jedit="${esc(j.id)}">고치기</button></div>
+   <div class="btns">${j.done ? "" : `<button class="main sm" type="button" data-jadd="${esc(j.id)}">+ 넣기</button>`}${saved > 0 ? `<button class="ghost sm" type="button" data-jtake="${esc(j.id)}">꺼내기</button>` : ""}<button class="ghost sm" type="button" data-jedit="${esc(j.id)}">고치기</button></div>
   </article>`;
 }
 function renderTrip() {
@@ -676,20 +689,26 @@ function route() { const h = location.hash.slice(1); tab = TABS.includes(h) ? h 
 addEventListener("hashchange", route);
 
 // 기록 시트
-const kindNow = () => $("kIn").checked ? "in" : $("kSave").checked ? "save" : "out";
+const kindNow = () => $("kIn").checked ? "in" : $("kSave").checked ? "save" : $("kTake").checked ? "take" : "out";
 function chips(pick) {
-  const k = kindNow(), useJar = k === "save" && hasJar;
-  const opts = useJar ? jars.filter(j => !j.done || j.id === pick?.slice(4)).map(j => ["jar:" + j.id, j.name]) : CATS[k].map(c => [c, c]);
+  const k = kindNow(), useJar = (k === "save" || k === "take") && hasJar;
+  const pj = (pick || "").slice(4);
+  const opts = useJar ? jars.filter(j => j.id === pj || (k === "save" ? !j.done : jarStats(j).saved > 0)).map(j => ["jar:" + j.id, j.name + (k === "take" ? " (" + won(jarStats(j).saved) + ")" : "")]) : CATS[k].map(c => [c, c]);
+  $("takeWrap").hidden = k !== "take"; takeNote();
   const vals = opts.map(o => o[0]), cur = pick || document.querySelector("input[name=cat]:checked")?.value;
   $("chips").innerHTML = opts.map(([v, c], i) => `<label><input type="radio" name="cat" id="cat${i}" value="${esc(v)}"${(vals.includes(cur) ? v === cur : i === 0) ? " checked" : ""}><span>${esc(c)}</span></label>`).join("")
-    + (useJar ? `<button type="button" class="newjar" id="chipNewJar">+ 새 통장</button>` : "");
+    + (useJar && k === "save" ? `<button type="button" class="newjar" id="chipNewJar">+ 새 통장</button>` : "")
+    + (useJar && k === "take" && !opts.length ? `<p class="note">꺼낼 돈이 들어 있는 통장이 없어요.</p>` : "");
 }
+function takeNote() { $("takeNote").textContent = $("thBack").checked ? "이번 달 쓸 수 있는 돈(남은 돈)에 더해져요." : "여행비처럼 그 통장의 목적에 쓴 돈이에요. 이미 모아 둔 돈이라 이번 달 남은 돈과 예산에는 영향이 없어요."; }
+["thUse", "thBack"].forEach(id => $(id).addEventListener("change", takeNote));
 $("chips").addEventListener("click", e => { if (e.target.id === "chipNewJar") { closeSheet(); location.hash = "#trip"; setTimeout(() => openJarForm(null), 50); } });
 function openSheet(t, date, kind, jarId) {
   editing = t ? t.id : null;
   const k = t ? t.type : kind || "out";
-  $({ out: "kOut", in: "kIn", save: "kSave" }[k]).checked = true;
-  chips(t ? (t.type === "save" && hasJar && t.jar ? "jar:" + t.jar : t.cat) : jarId ? "jar:" + jarId : undefined);
+  $({ out: "kOut", in: "kIn", save: "kSave", take: "kTake" }[k]).checked = true;
+  $(t && t.type === "take" && t.cat === "생활비로" ? "thBack" : "thUse").checked = true;
+  chips(t ? ((t.type === "save" || t.type === "take") && hasJar && t.jar ? "jar:" + t.jar : t.cat) : jarId ? "jar:" + jarId : undefined);
   $("amount").value = t ? NF.format(t.amt) : ""; $("memo").value = t ? t.memo || "" : ""; $("date").value = t ? t.date : date || todayStr();
   $("formTitle").textContent = t ? "기록 고치기" : "기록하기"; $("save").textContent = t ? "고친 내용 저장" : "저장"; $("del").hidden = !t; $("formNote").textContent = "";
   $("sheet").hidden = false; if (!t) setTimeout(() => $("amount").focus(), 50);
@@ -702,11 +721,11 @@ addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden)
 $("quick").innerHTML = [1000, 5000, 10000, 50000].map(v => `<button type="button" data-add="${v}">+${NF.format(v)}</button>`).join("");
 $("quick").addEventListener("click", e => { const b = e.target.closest("[data-add]"); if (b) $("amount").value = NF.format(digits($("amount").value) + +b.dataset.add); });
 ["amount", "fxAmt", "budIn", "jfGoal", "jfStart"].forEach(id => $(id).addEventListener("input", () => { const v = digits($(id).value); $(id).value = v ? NF.format(v) : ""; }));
-["kOut", "kIn", "kSave"].forEach(id => $(id).addEventListener("change", () => chips()));
+["kOut", "kIn", "kSave", "kTake"].forEach(id => $(id).addEventListener("change", () => chips()));
 
 const row = t => Object.assign({ id: t.id, type: t.type, amt: t.amt, cat: t.cat, memo: t.memo || "", date: t.date, at: t.at }, hasJar ? { jar: t.jar || "" } : {});
 const cache = () => { try { localStorage.setItem("gb-cache", JSON.stringify({ uid: user?.id, txs, cfg, fixed, carry, jars, hasJar })); } catch (e) {} };
-const fail = (what, error) => { if (error) toast(what + "하지 못했어요. " + (/type_check|fixed|carry|jar/.test(error.message || "") ? "데이터베이스 업데이트(migration-3.sql)가 필요해요" : "인터넷 연결을 확인해 주세요"), false); };
+const fail = (what, error) => { if (error) toast(what + "하지 못했어요. " + (/type_check|fixed|carry|jar/.test(error.message || "") ? "데이터베이스 업데이트(migration-4.sql)가 필요해요" : "인터넷 연결을 확인해 주세요"), false); };
 async function put(t) {
   const i = txs.findIndex(x => x.id === t.id); if (i >= 0) txs[i] = t; else txs.push(t); render(); cache();
   const { error } = await sb.from("entries").upsert(row(t)); fail("저장", error);
@@ -725,8 +744,14 @@ $("f").addEventListener("submit", e => {
   const amt = digits($("amount").value); if (!amt) { $("formNote").textContent = "금액을 입력해 주세요"; $("amount").focus(); return; }
   const type = kindNow(), picked = document.querySelector("input[name=cat]:checked")?.value || "";
   let cat = picked || CATS[type][0], jar = "";
-  if (type === "save" && hasJar) { const j = jars.find(x => "jar:" + x.id === picked); if (!j) { $("formNote").textContent = "넣을 통장을 골라 주세요. 없으면 + 새 통장을 눌러 만들어요"; return; } jar = j.id; cat = jarCat(j); }
   const old = editing && txs.find(x => x.id === editing);
+  if (type === "save" && hasJar) { const j = jars.find(x => "jar:" + x.id === picked); if (!j) { $("formNote").textContent = "넣을 통장을 골라 주세요. 없으면 + 새 통장을 눌러 만들어요"; return; } jar = j.id; cat = jarCat(j); }
+  if (type === "take") {
+    const j = hasJar && jars.find(x => "jar:" + x.id === picked); if (!j) { $("formNote").textContent = "꺼낼 통장을 골라 주세요"; return; }
+    const has = jarStats(j).saved + (old && old.type === "take" && old.jar === j.id ? old.amt : 0) - (old && old.type === "save" && old.jar === j.id ? old.amt : 0);
+    if (amt > has) { $("formNote").textContent = "'" + j.name + "' 통장에는 " + won(Math.max(0, has)) + "만 있어요"; $("amount").focus(); return; }
+    jar = j.id; cat = $("thBack").checked ? "생활비로" : "바로 씀";
+  }
   const t = { id: editing || uid("t"), type, amt, cat, jar, memo: $("memo").value.trim().slice(0, 60), date: $("date").value || todayStr(), at: old ? old.at : Date.now() };
   if (tab !== "trip") view = ymOf(t.date);
   if (tab === "calendar") selDay = t.date;
@@ -741,6 +766,7 @@ document.querySelector("main").addEventListener("click", e => {
   const c = e.target.closest(".cell[data-day]"); if (c) { selDay = c.dataset.day; render(); return; }
   const f = e.target.closest(".fx[data-fx]"); if (f) { const x = fixed.find(y => y.id === f.dataset.fx); if (x) editFx(x); return; }
   const ja = e.target.closest("[data-jadd]"); if (ja) { openSheet(null, null, "save", ja.dataset.jadd); return; }
+  const jt = e.target.closest("[data-jtake]"); if (jt) { openSheet(null, null, "take", jt.dataset.jtake); return; }
   const je = e.target.closest("[data-jedit]"); if (je) { const j = jars.find(x => x.id === je.dataset.jedit); if (j) openJarForm(j); }
 });
 $("addDay").addEventListener("click", () => openSheet(null, selDay));
