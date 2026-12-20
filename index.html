@@ -294,10 +294,6 @@ main section{padding-block:24px 40px}
    <p id="rcAskText"></p>
    <div class="btns"><button class="main sm" type="button" id="rcGo">실제 잔액 맞추기</button><button class="ghost sm" type="button" id="rcLater">나중에</button></div>
   </div>
-  <div class="ask" id="carryAsk" hidden>
-   <p id="carryText"></p>
-   <div class="btns"><button class="main sm" type="button" id="carryYes">이월하기</button><button class="ghost sm" type="button" id="carryNo">이월 안 함</button></div>
-  </div>
   <div class="hero">
    <div><div class="lab" id="spentLab">이번 달 쓴 돈</div><div class="big num" id="spent">0원</div></div>
    <div class="facts">
@@ -503,10 +499,16 @@ const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(
 let sb = null, user = null, txs = [], fixed = [], carry = {}, cfg = { ...DEF }, view = curYm(), editing = null, editingFx = null, lastDel = null, selDay = todayStr(), tab = "home", needMigrate = false, jars = [], hasJar = false, editingJar = null;
 
 // 한 달 돈 흐름. 남은 돈 = 들어온 돈(수입 + 확인받은 이월) - 지출 - 저축
+// 이월: 지난달에 남은 돈이 있으면 매달 자동으로 넘어와요 (지난달 기록을 고치면 같이 바뀜)
+function carryIn(ym) {
+  const first = txs.reduce((a, t) => !a || t.date < a ? t.date : a, "");
+  if (!first || ym <= ymOf(first)) return 0;
+  return Math.max(0, month(addMonth(ym, -1)).left);
+}
 function month(ym) {
   const l = txs.filter(t => ymOf(t.date) === ym);
   const out = sumOf(l, "out"), inc = sumOf(l, "in"), save = sumOf(l, "save");
-  const c = carry[ym], cin = c && c.ok ? c.amount : 0;
+  const cin = carryIn(ym);
   const back = l.filter(t => t.type === "take" && t.cat === "생활비로").reduce((a, t) => a + t.amt, 0);
   return { l, out, inc, save, cin, back, avail: inc + cin + back, left: inc + cin + back - out - save };
 }
@@ -568,10 +570,6 @@ function renderRc(m) {
 function renderHome() {
   const isNow = view === curYm(), m = month(view);
   renderBudget(m, isNow); renderRc(m);
-  const prev = addMonth(view, -1), pm = month(prev);
-  const ask = isNow && !needMigrate && !carry[view] && pm.left > 0 && pm.l.length > 0;
-  $("carryAsk").hidden = !ask;
-  if (ask) $("carryText").textContent = `${mLabel(prev)}에 쓰고 남은 ${won(pm.left)}을 ${mLabel(view)}로 이월할까요?`;
   $("spentLab").textContent = mLabel(view) + "에 쓴 돈";
   $("spent").textContent = won(m.out);
   $("leftLab").textContent = m.left < 0 ? "들어온 돈보다 더 씀" : "남은 돈";
@@ -582,7 +580,7 @@ function renderHome() {
   const b = cfg.budget, use = Math.max(b, m.out), after = m.avail - use - m.save;
   $("afterRow").hidden = !b;
   $("after").textContent = won(after); $("after").className = after < 0 ? "over" : "";
-  $("incomeNote").textContent = [m.cin ? "이월 " + won(m.cin) + " 포함" : "", m.back ? "통장에서 꺼낸 " + won(m.back) + " 포함" : "", m.save ? "저축으로 " + won(m.save) + " 보냄" : ""].filter(Boolean).join(" · ");
+  $("incomeNote").textContent = [m.cin ? "이월 " + won(m.cin) + " 포함" + (txs.some(t => t.id === "rc-" + addMonth(view, -1)) ? " (" + mLabel(addMonth(view, -1)) + " 실제 잔액 기준)" : "") : "", m.back ? "통장에서 꺼낸 " + won(m.back) + " 포함" : "", m.save ? "저축으로 " + won(m.save) + " 보냄" : ""].filter(Boolean).join(" · ");
   const pend = view >= curYm() ? fxPending(view) : [];
   const pendSum = pend.reduce((a, f) => a + f.amt, 0);
   $("fxLeft").textContent = pend.length ? won(pendSum) : "없음";
@@ -830,14 +828,6 @@ function budNotice(before, after) {
 }
 
 // 이월: 꼭 확인을 받고 기록
-async function decideCarry(ok) {
-  const prev = addMonth(view, -1), amount = month(prev).left, rec = { month: view, amount: ok ? amount : 0, ok };
-  carry[view] = rec; render(); cache();
-  const { error } = await sb.from("carry").upsert({ user_id: user.id, ...rec }); fail("이월 결정을 저장", error);
-  if (!error) toast(ok ? won(amount) + "을 " + mLabel(view) + "로 이월했어요" : "이월하지 않았어요", false);
-}
-$("carryYes").addEventListener("click", () => decideCarry(true));
-$("carryNo").addEventListener("click", () => decideCarry(false));
 
 // 고정지출
 $("fxCat").innerHTML = OUT.map(c => `<option>${esc(c)}</option>`).join("");
