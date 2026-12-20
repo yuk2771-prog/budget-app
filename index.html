@@ -437,7 +437,7 @@ main section{padding-block:24px 40px}
      <label><input type="radio" name="th" id="thUse" value="바로 씀" checked><span>목적대로 썼어요</span></label>
      <label><input type="radio" name="th" id="thBack" value="생활비로"><span>생활비로 옮겼어요</span></label>
     </div>
-    <p class="note" id="takeNote" style="margin:6px 0 0"></p>
+    <p class="note" id="takeNote" style="margin:6px 0 0;min-height:41px;line-height:1.55"></p>
    </div>
    <div class="row2">
     <label class="field">메모<input id="memo" maxlength="60" placeholder="예: 점심, 버스, 월세"></label>
@@ -700,7 +700,7 @@ function chips(pick) {
     + (useJar && k === "save" ? `<button type="button" class="newjar" id="chipNewJar">+ 새 통장</button>` : "")
     + (useJar && k === "take" && !opts.length ? `<p class="note">꺼낼 돈이 들어 있는 통장이 없어요.</p>` : "");
 }
-function takeNote() { $("takeNote").textContent = $("thBack").checked ? "이번 달 쓸 수 있는 돈(남은 돈)에 더해져요." : "여행비처럼 그 통장의 목적에 쓴 돈이에요. 이미 모아 둔 돈이라 이번 달 남은 돈과 예산에는 영향이 없어요."; }
+function takeNote() { $("takeNote").textContent = $("thBack").checked ? "이번 달 쓸 수 있는 돈(남은 돈)에 더해져요." : "모아 둔 돈을 목적대로 쓴 거라 이번 달 남은 돈과 예산은 그대로예요."; }
 ["thUse", "thBack"].forEach(id => $(id).addEventListener("change", takeNote));
 $("chips").addEventListener("click", e => { if (e.target.id === "chipNewJar") { closeSheet(); location.hash = "#trip"; setTimeout(() => openJarForm(null), 50); } });
 function openSheet(t, date, kind, jarId) {
