@@ -57,6 +57,7 @@ main section{padding-block:24px 40px}
 .facts{display:grid;gap:10px}
 .facts div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
 .facts b{font-size:20px;text-align:right}
+.facts .lab{white-space:nowrap}
 .facts small{display:block;font-size:13px;color:var(--grey);font-weight:400}
 .facts .key b{font-size:26px}
 .over{color:var(--red)}
@@ -301,6 +302,7 @@ main section{padding-block:24px 40px}
    <div><div class="lab" id="spentLab">이번 달 쓴 돈</div><div class="big num" id="spent">0원</div></div>
    <div class="facts">
     <div class="key"><span class="lab" id="leftLab">남은 돈</span><b class="num" id="left">-</b></div>
+    <div id="afterRow"><span class="lab">예산 다 쓰면 남는 돈</span><b class="num"><span id="after">-</span><small id="afterNote"></small></b></div>
     <div><span class="lab">들어온 돈</span><b class="num"><span id="income">-</span><small id="incomeNote"></small></b></div>
     <div><span class="lab">고정지출 남은 것</span><b class="num"><span id="fxLeft">-</span><small id="fxNote"></small></b></div>
     <div><span class="lab" id="paceLab">이 속도면 월말까지 지출</span><b class="num" id="pace">-</b></div>
@@ -566,6 +568,11 @@ function renderHome() {
   $("left").textContent = won(m.left);
   $("left").className = "num" + (m.left < 0 ? " over" : "");
   $("income").textContent = won(m.avail);
+  // 예산을 끝까지 쓴다고 보고 달 말에 남을 돈 (이미 예산을 넘었으면 실제 쓴 돈으로)
+  const b = cfg.budget, use = Math.max(b, m.out), after = m.avail - use - m.save;
+  $("afterRow").hidden = !b;
+  $("after").textContent = won(after); $("after").className = after < 0 ? "over" : "";
+  $("afterNote").textContent = b ? (after < 0 ? "들어온 돈이 모자라요 · " : "") + NF.format(m.avail) + " − " + (m.out > b ? "쓴 돈 " : "예산 ") + NF.format(use) + (m.save ? " − 저축 " + NF.format(m.save) : "") : "";
   $("incomeNote").textContent = [m.cin ? "이월 " + won(m.cin) + " 포함" : "", m.back ? "통장에서 꺼낸 " + won(m.back) + " 포함" : "", m.save ? "저축으로 " + won(m.save) + " 보냄" : ""].filter(Boolean).join(" · ");
   const pend = view >= curYm() ? fxPending(view) : [];
   const pendSum = pend.reduce((a, f) => a + f.amt, 0);
